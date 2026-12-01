@@ -432,6 +432,7 @@ func (bb BitbucketHost) describeRepos() (describeReposOutput, errors.E) {
 	// Listing uses a background context so its duration can grow with the
 	// workspace. Each HTTP call still has defaultHttpRequestTimeout.
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
 
 	workspaces, wsErr := bb.getWorkspaces(ctx)
 	if wsErr != nil {
