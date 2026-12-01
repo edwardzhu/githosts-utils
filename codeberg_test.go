@@ -392,7 +392,7 @@ func TestCodebergBackupCreatesBundle(t *testing.T) {
 	cloneHost, err := url.Parse(cloneURL)
 	require.NoError(t, err)
 
-	bundles, err := filepath.Glob(filepath.Join(backupDir, cloneHost.Host, testCodebergUser, "repo-one", "*.bundle"))
+	bundles, err := filepath.Glob(filepath.Join(backupDir, pathSafeDomain(cloneHost.Host), testCodebergUser, "repo-one", "*.bundle"))
 	require.NoError(t, err)
 	require.Len(t, bundles, 1)
 	require.Contains(t, filepath.Base(bundles[0]), "repo-one.")

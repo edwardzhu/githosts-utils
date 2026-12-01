@@ -407,8 +407,9 @@ func processBackup(in processBackupInput) errors.E {
 }
 
 func setupBackupPaths(repo repository, backupDIR string) (workingPath, backupPath string, err errors.E) {
-	workingPath = filepath.Join(backupDIR, workingDIRName, repo.Domain, repo.PathWithNameSpace)
-	backupPath = filepath.Join(backupDIR, repo.Domain, repo.PathWithNameSpace)
+	domainDir := pathSafeDomain(repo.Domain)
+	workingPath = filepath.Join(backupDIR, workingDIRName, domainDir, repo.PathWithNameSpace)
+	backupPath = filepath.Join(backupDIR, domainDir, repo.PathWithNameSpace)
 
 	delErr := os.RemoveAll(workingPath)
 	if delErr != nil {

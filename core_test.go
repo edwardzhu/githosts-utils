@@ -199,7 +199,7 @@ func TestGetLatestBundlePath(t *testing.T) {
 	// directory with two bundles
 	bundlePath, err = getLatestBundlePath("testfiles/example-bundles")
 	require.NoError(t, err)
-	require.Equal(t, "testfiles/example-bundles/example.20221102202522.bundle", bundlePath)
+	require.Equal(t, filepath.Join("testfiles", "example-bundles", "example.20221102202522.bundle"), bundlePath)
 }
 
 func TestPruneBackups(t *testing.T) {
@@ -223,8 +223,11 @@ func TestPruneBackups(t *testing.T) {
 
 	for _, df := range dummyFiles {
 		dfPath := path.Join(dfDir, df)
-		_, err = os.OpenFile(dfPath, os.O_RDONLY|os.O_CREATE, 0o666)
+		var dummy *os.File
+
+		dummy, err = os.OpenFile(dfPath, os.O_RDONLY|os.O_CREATE, 0o666)
 		require.NoError(t, err, "failed to open file: %s"+dfPath)
+		require.NoError(t, dummy.Close())
 	}
 
 	require.NoError(t, pruneBackups(dfDir, 2))
@@ -269,8 +272,11 @@ func TestPruneBackupsWithNonBundleFiles(t *testing.T) {
 
 	for _, df := range dummyFiles {
 		dfPath := path.Join(dfDir, df)
-		_, err = os.OpenFile(dfPath, os.O_RDONLY|os.O_CREATE, 0o666)
+		var dummy *os.File
+
+		dummy, err = os.OpenFile(dfPath, os.O_RDONLY|os.O_CREATE, 0o666)
 		require.NoError(t, err, "failed to open file: ", dfPath)
+		require.NoError(t, dummy.Close())
 	}
 
 	require.NoError(t, pruneBackups(dfDir, 2))

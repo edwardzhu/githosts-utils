@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -32,6 +33,8 @@ func TestManifestFilePermissions(t *testing.T) {
 
 	// Test 1: Bundle manifest file permissions
 	t.Run("Bundle manifest has 0600 permissions", func(t *testing.T) {
+		skipUnixPermissionChecks(t)
+
 		// Create a dummy bundle file for testing
 		err := os.MkdirAll(backupDir, 0o755)
 		require.NoError(t, err)
@@ -91,6 +94,8 @@ func TestManifestFilePermissions(t *testing.T) {
 
 	// Test 2: LFS manifest file permissions
 	t.Run("LFS manifest has 0600 permissions", func(t *testing.T) {
+		skipUnixPermissionChecks(t)
+
 		archivePath := filepath.Join(backupDir, repoName+"."+timestamp+lfsArchiveExtension)
 
 		// Create a dummy LFS archive file
@@ -166,6 +171,8 @@ func TestManifestFileSecurityScenarios(t *testing.T) {
 	tempDir := t.TempDir()
 
 	t.Run("Manifest files are not world-readable", func(t *testing.T) {
+		skipUnixPermissionChecks(t)
+
 		repoName := "security-test"
 
 		// Create a dummy bundle for testing
@@ -233,4 +240,14 @@ func TestManifestFileSecurityScenarios(t *testing.T) {
 		assert.Equal(t, os.FileMode(0o600), ownerPerms,
 			"Manifest file should only be readable/writable by owner")
 	})
+}
+
+// skipUnixPermissionChecks skips assertions on Unix permission bits, which
+// Windows does not support (os.Stat reports 0666 for any writable file).
+func skipUnixPermissionChecks(t *testing.T) {
+	t.Helper()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix file permission bits are not supported on Windows")
+	}
 }
