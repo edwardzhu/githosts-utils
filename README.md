@@ -84,7 +84,11 @@ host, err := githosts.NewCodebergHost(githosts.NewCodebergHostInput{
 
 `/user/repos` already includes repositories owned by your organisations, so repositories reachable both ways are backed up once.
 
-Codeberg is a donation-funded shared host, so this provider defaults to lower concurrency and a longer delay between repositories than the Gitea one. Override the delay with `CODEBERG_WORKER_DELAY` (milliseconds) and the number of repositories backed up at once with `CODEBERG_MAX_CONCURRENT`.
+Codeberg is a donation-funded shared host, so this provider defaults to lower concurrency and a longer delay between repositories than the Gitea one. See [Backup concurrency](#backup-concurrency) for the override variables and defaults.
+
+### Sourcehut
+
+Sourcehut has users rather than organisations. The host's `Orgs` field still accepts a list of usernames (with or without a leading `~`); Backup includes each named user's public repositories alongside the token owner's, unless `SkipUserRepos` is set. Private and unlisted repositories are skipped because they cannot be cloned over HTTPS with a personal access token.
 
 ### Listing Repositories
 
@@ -107,7 +111,7 @@ repos, err := host.ListOrgRepos(ctx, "my-org")
 | Azure DevOps | every repository in the first configured organisation, as `Backup()` processes | not supported | every repository in every project of the organisation | users' principal names (needs the Member Entitlement Management read scope) |
 | Gitea | every user's repositories, through the admin endpoints `Backup()` uses (needs a site-admin token) | the user's repositories | the organisation's repositories | member logins (non-members see public members only) |
 | Codeberg | the token's repositories (`/user/repos`), honouring `LimitUserOwned` | the user's repositories | the organisation's repositories | member logins (non-members see public members only) |
-| Sourcehut | the token owner's public repositories, as `Backup()` processes | the user's repositories the token can see (`~` optional) | not supported | not supported |
+| Sourcehut | the token owner's public repositories (Backup also adds `Orgs` usernames) | the user's repositories the token can see (`~` optional) | not supported | not supported |
 
 Each `Repository` reports `IsFork`, `IsArchived`, `IsEmpty`, `IsPrivate` and `SizeKB`, and carries a `CloneURL` without credentials plus the `Auth` it needs, so a caller can clone with its own git implementation without credentials appearing in URLs. A method a provider cannot support returns an error wrapping `ErrNotSupported`. Where a provider has no such field, the value is false or 0:
 
@@ -161,6 +165,20 @@ The library reads the following variables where relevant:
 - `BUNDLE_PASSPHRASE` – optional passphrase for encrypting backup bundles
 - `GIT_COMMAND_TIMEOUT` – time limit in seconds for backing up a single repository (clone, bundle and LFS fetch combined), default `600`; raise it for very large repositories or slow networks
 - `GIT_BACKUP_RETRIES` – number of times a failed repository backup is retried before the error is reported, for every provider, default `3`; retries wait 5s, 10s, 15s, … and `0` disables them
+
+### Backup concurrency
+
+Each host backs up several repositories at once. Lower the concurrent count when memory is tight (each worker clones and writes a bundle); raise the delay when a provider rate-limits aggressive runs. Non-positive or unparsable values keep the default.
+
+| Host | Concurrent repos | Default | Delay between repos (ms) | Default |
+|---|---|---|---|---|
+| GitHub | `GITHUB_MAX_CONCURRENT` | 10 | `GITHUB_WORKER_DELAY` | 500 |
+| GitLab | `GITLAB_MAX_CONCURRENT` | 5 | `GITLAB_WORKER_DELAY` | 500 |
+| Bitbucket | `BITBUCKET_MAX_CONCURRENT` | 5 | `BITBUCKET_WORKER_DELAY` | 500 |
+| Azure DevOps | `AZURE_DEVOPS_MAX_CONCURRENT` | 10 | `AZURE_DEVOPS_WORKER_DELAY` | 500 |
+| Gitea | `GITEA_MAX_CONCURRENT` | 5 | `GITEA_WORKER_DELAY` | 500 |
+| Codeberg | `CODEBERG_MAX_CONCURRENT` | 5 | `CODEBERG_WORKER_DELAY` | 1000 |
+| Sourcehut | `SOURCEHUT_MAX_CONCURRENT` | 5 | `SOURCEHUT_WORKER_DELAY` | 500 |
 
 Provider-specific tests require credentials through environment variables such as `GITHUB_TOKEN`, `GITLAB_TOKEN`, `BITBUCKET_EMAIL` and `BITBUCKET_API_TOKEN` (or `BITBUCKET_KEY` and `BITBUCKET_SECRET` for OAuth2), `AZURE_DEVOPS_USERNAME`, `AZURE_DEVOPS_PAT`, and `AZURE_DEVOPS_ORGS`, `GITEA_TOKEN` and `GITEA_APIURL`, `CODEBERG_TOKEN`, and `SOURCEHUT_PAT`.
 
